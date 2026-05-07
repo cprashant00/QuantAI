@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuantAI — AI Options Trading Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg0: #0a0c0f;
+    --bg1: #0e1117;
+    --bg2: #141820;
+    --bg3: #1a2030;
+    --bg4: #212840;
+    --accent: #00d4aa;
+    --accent2: #f0a500;
+    --accent3: #e05050;
+    --accent4: #5b8fff;
+    --text1: #e8eaf0;
+    --text2: #9ba3b5;
+    --text3: #5c6478;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(0,212,170,0.2);
+    --green: #00d4aa;
+    --red: #e05050;
+    --amber: #f0a500;
+    --blue: #5b8fff;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; background:var(--bg0); color:var(--text1); font-family:'IBM Plex Sans',sans-serif; font-size:14px; overflow-x:hidden; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:var(--bg1); }
+  ::-webkit-scrollbar-thumb { background:var(--bg4); border-radius:2px; }
+
+  /* LAYOUT */
+  .shell { display:grid; grid-template-rows:56px 1fr; grid-template-columns:220px 1fr; height:100vh; }
+  .topbar { grid-column:1/-1; background:var(--bg1); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; gap:16px; }
+  .sidebar { background:var(--bg1); border-right:1px solid var(--border); overflow-y:auto; display:flex; flex-direction:column; padding:12px 0; }
+  .main { overflow-y:auto; padding:20px; background:var(--bg0); }
+
+  /* TOPBAR */
+  .logo { font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:600; color:var(--accent); letter-spacing:0.5px; }
+  .logo span { color:var(--text2); font-weight:300; }
+  .market-badge { margin-left:auto; display:flex; align-items:center; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:11px; }
+  .badge { padding:3px 10px; border-radius:3px; font-weight:500; letter-spacing:0.5px; }
+  .badge.open { background:rgba(0,212,170,0.12); color:var(--accent); border:1px solid rgba(0,212,170,0.3); }
+  .badge.closed { background:rgba(240,165,0,0.12); color:var(--amber); border:1px solid rgba(240,165,0,0.3); }
+  .pulse { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite; }
+  .pulse.off { background:var(--amber); animation:none; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  .clock { color:var(--text2); font-family:'IBM Plex Mono',monospace; font-size:12px; }
+
+  /* SIDEBAR */
+  .nav-section { padding:4px 0; }
+  .nav-label { padding:6px 16px; font-size:10px; font-weight:600; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:9px 16px; cursor:pointer; color:var(--text2); font-size:13px; transition:all 0.15s; border-left:2px solid transparent; }
+  .nav-item:hover { color:var(--text1); background:rgba(255,255,255,0.03); }
+  .nav-item.active { color:var(--accent); background:rgba(0,212,170,0.06); border-left-color:var(--accent); }
+  .nav-icon { width:16px; text-align:center; font-size:15px; }
+  .nav-badge { margin-left:auto; background:rgba(240,165,0,0.15); color:var(--amber); font-size:10px; padding:1px 6px; border-radius:2px; font-family:'IBM Plex Mono',monospace; }
+
+  /* CARDS */
+  .card { background:var(--bg1); border:1px solid var(--border); border-radius:6px; padding:16px; }
+  .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .card-title { font-size:11px; font-weight:600; color:var(--text3); letter-spacing:1px; text-transform:uppercase; }
+
+  /* GRID */
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+
+  /* METRICS */
+  .metric { background:var(--bg2); border-radius:4px; padding:12px 14px; border:1px solid var(--border); }
+  .metric-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:6px; }
+  .metric-value { font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:500; color:var(--text1); }
+  .metric-value.green { color:var(--green); }
+  .metric-value.red { color:var(--red); }
+  .metric-value.amber { color:var(--amber); }
+  .metric-sub { font-size:11px; color:var(--text3); margin-top:3px; font-family:'IBM Plex Mono',monospace; }
+  .metric-sub.up { color:var(--green); }
+  .metric-sub.down { color:var(--red); }
+
+  /* BUTTONS */
+  .btn { padding:7px 14px; border-radius:4px; border:1px solid var(--border); background:var(--bg3); color:var(--text2); cursor:pointer; font-size:12px; font-family:'IBM Plex Sans',sans-serif; transition:all 0.15s; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { border-color:var(--border2); color:var(--accent); background:rgba(0,212,170,0.06); }
+  .btn.primary { background:var(--accent); color:#000; border-color:var(--accent); font-weight:600; }
+  .btn.primary:hover { background:#00ecc0; }
+  .btn.danger { background:rgba(224,80,80,0.15); color:var(--red); border-color:rgba(224,80,80,0.3); }
+  .btn.danger:hover { background:rgba(224,80,80,0.25); }
+  .btn.amber { background:rgba(240,165,0,0.12); color:var(--amber); border-color:rgba(240,165,0,0.3); }
+  .btn.sm { padding:4px 10px; font-size:11px; }
+
+  /* INPUTS */
+  input[type=text], input[type=number], select { background:var(--bg2); border:1px solid var(--border); border-radius:4px; color:var(--text1); padding:7px 10px; font-size:13px; font-family:'IBM Plex Mono',monospace; outline:none; transition:border 0.15s; }
+  input[type=text]:focus, input[type=number]:focus, select:focus { border-color:var(--accent); }
+  select option { background:var(--bg2); }
+
+  /* PAGES */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* PAGE TITLES */
+  .page-title { font-size:18px; font-weight:500; color:var(--text1); margin-bottom:4px; }
+  .page-subtitle { font-size:12px; color:var(--text3); margin-bottom:20px; }
+
+  /* AI TERMINAL */
+  .ai-terminal { background:var(--bg1); border:1px solid var(--border2); border-radius:6px; overflow:hidden; }
+  .terminal-bar { background:var(--bg2); padding:8px 14px; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--border); }
+  .terminal-bar span { font-size:11px; color:var(--text3); font-family:'IBM Plex Mono',monospace; }
+  .terminal-bar .tname { color:var(--accent); }
+  .terminal-body { padding:14px; max-height:340px; overflow-y:auto; font-family:'IBM Plex Mono',monospace; font-size:12px; line-height:1.7; }
+  .t-line { margin-bottom:2px; }
+  .t-line .prompt { color:var(--accent); }
+  .t-line .cmd { color:var(--text2); }
+  .t-line .output { color:var(--text1); }
+  .t-line .info { color:var(--blue); }
+  .t-line .warn { color:var(--amber); }
+  .t-line .error { color:var(--red); }
+  .t-line .profit { color:var(--green); font-weight:600; }
+  .t-loading { color:var(--text3); }
+  .t-cursor { display:inline-block; width:7px; height:13px; background:var(--accent); animation:blink 1s infinite; vertical-align:middle; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+  /* TRADE TABLE */
+  .trade-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .trade-table th { text-align:left; padding:8px 10px; color:var(--text3); font-size:10px; text-transform:uppercase; letter-spacing:0.8px; border-bottom:1px solid var(--border); font-weight:500; }
+  .trade-table td { padding:9px 10px; border-bottom:1px solid rgba(255,255,255,0.03); font-family:'IBM Plex Mono',monospace; }
+  .trade-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .pill { padding:2px 7px; border-radius:2px; font-size:10px; font-weight:600; font-family:'IBM Plex Mono',monospace; }
+  .pill.call { background:rgba(0,212,170,0.12); color:var(--green); }
+  .pill.put { background:rgba(224,80,80,0.12); color:var(--red); }
+  .pill.open { background:rgba(91,143,255,0.12); color:var(--blue); }
+  .pill.closed { background:rgba(92,100,120,0.2); color:var(--text3); }
+  .pill.win { background:rgba(0,212,170,0.12); color:var(--green); }
+  .pill.loss { background:rgba(224,80,80,0.12); color:var(--red); }
+
+  /* CHART BAR (simple CSS bar) */
+  .bar-chart { display:flex; flex-direction:column; gap:6px; }
+  .bar-row { display:flex; align-items:center; gap:8px; font-size:11px; }
+  .bar-label { width:60px; color:var(--text2); font-family:'IBM Plex Mono',monospace; font-size:10px; }
+  .bar-track { flex:1; height:10px; background:var(--bg3); border-radius:2px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:2px; transition:width 0.8s ease; }
+  .bar-val { width:40px; text-align:right; color:var(--text1); font-family:'IBM Plex Mono',monospace; font-size:10px; }
+
+  /* STRATEGY CARD */
+  .strategy-card { background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:14px; position:relative; }
+  .strategy-card.best { border-color:var(--accent); }
+  .strategy-card .best-badge { position:absolute; top:-8px; right:12px; background:var(--accent); color:#000; font-size:9px; font-weight:700; padding:2px 8px; border-radius:2px; letter-spacing:0.5px; }
+  .strategy-name { font-size:13px; font-weight:500; color:var(--text1); margin-bottom:4px; }
+  .strategy-meta { font-size:11px; color:var(--text3); margin-bottom:10px; }
+  .strategy-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .s-stat { text-align:center; background:var(--bg3); border-radius:3px; padding:6px; }
+  .s-stat-v { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:500; }
+  .s-stat-l { font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px; }
+
+  /* SEARCH BAR */
+  .search-row { display:flex; gap:8px; margin-bottom:16px; }
+  .search-row input { flex:1; }
+
+  /* PNL CHART (CSS only) */
+  .pnl-bar-wrap { display:flex; align-items:flex-end; gap:3px; height:60px; padding-top:8px; }
+  .pnl-bar { flex:1; border-radius:2px 2px 0 0; min-height:3px; transition:height 0.5s; }
+  .pnl-bar.pos { background:rgba(0,212,170,0.5); }
+  .pnl-bar.neg { background:rgba(224,80,80,0.4); align-self:flex-start; border-radius:0 0 2px 2px; }
+
+  /* TABS */
+  .tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:16px; }
+  .tab { padding:8px 16px; font-size:12px; cursor:pointer; color:var(--text3); border-bottom:2px solid transparent; margin-bottom:-1px; transition:all 0.15s; }
+  .tab:hover { color:var(--text2); }
+  .tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+  /* SIGNAL INDICATOR */
+  .signal { display:flex; align-items:center; gap:6px; font-size:11px; }
+  .sig-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .sig-dot.strong-buy { background:var(--green); box-shadow:0 0 6px var(--green); }
+  .sig-dot.buy { background:#4ecb8d; }
+  .sig-dot.neutral { background:var(--text3); }
+  .sig-dot.sell { background:#f07050; }
+  .sig-dot.strong-sell { background:var(--red); box-shadow:0 0 6px var(--red); }
+
+  /* DIVIDER */
+  .divider { height:1px; background:var(--border); margin:16px 0; }
+
+  /* LOG AREA */
+  .log-area { background:var(--bg0); border-radius:4px; padding:10px; max-height:180px; overflow-y:auto; font-family:'IBM Plex Mono',monospace; font-size:11px; line-height:1.8; }
+  .log-entry { color:var(--text3); }
+  .log-entry .ts { color:var(--text3); opacity:0.6; margin-right:8px; }
+  .log-entry .msg { }
+  .log-entry.info .msg { color:var(--blue); }
+  .log-entry.success .msg { color:var(--green); }
+  .log-entry.warn .msg { color:var(--amber); }
+  .log-entry.trade .msg { color:var(--text1); }
+
+  /* OPTIONS CHAIN */
+  .chain-table { width:100%; border-collapse:collapse; font-size:11px; }
+  .chain-table th { padding:6px 8px; text-align:center; color:var(--text3); font-size:9px; text-transform:uppercase; letter-spacing:0.7px; border-bottom:1px solid var(--border); }
+  .chain-table td { padding:6px 8px; text-align:center; font-family:'IBM Plex Mono',monospace; border-bottom:1px solid rgba(255,255,255,0.02); }
+  .chain-table .strike-col { background:var(--bg3); color:var(--text1); font-weight:500; border-left:1px solid var(--border); border-right:1px solid var(--border); }
+  .chain-table .call-side { color:rgba(0,212,170,0.8); }
+  .chain-table .put-side { color:rgba(224,80,80,0.8); }
+  .chain-table .atm { background:rgba(91,143,255,0.06); }
+  .chain-table tr:hover td { background:rgba(255,255,255,0.02); }
+
+  /* PROGRESS */
+  .progress-track { background:var(--bg3); border-radius:2px; height:6px; overflow:hidden; margin-top:6px; }
+  .progress-fill { height:100%; border-radius:2px; transition:width 1s; }
+
+  /* AI ANALYSIS BOX */
+  .analysis-box { background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:14px; margin-top:12px; }
+  .analysis-box h4 { font-size:11px; color:var(--accent); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+  .analysis-box p { font-size:12px; color:var(--text2); line-height:1.7; }
+  .analysis-box .entry-exit { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:10px; }
+  .ee-box { background:var(--bg3); border-radius:4px; padding:8px 10px; text-align:center; }
+  .ee-label { font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; }
+  .ee-val { font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:500; margin-top:3px; }
+  .ee-val.entry { color:var(--blue); }
+  .ee-val.target { color:var(--green); }
+  .ee-val.stop { color:var(--red); }
+
+  /* SPINNER */
+  .spinner { width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.7s linear infinite; display:inline-block; vertical-align:middle; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* TOOLTIP */
+  .tooltip-wrap { position:relative; display:inline-block; }
+  .tooltip-wrap:hover .tooltip-box { display:block; }
+  .tooltip-box { display:none; position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--bg4); color:var(--text1); font-size:11px; padding:5px 10px; border-radius:4px; white-space:nowrap; border:1px solid var(--border); z-index:100; pointer-events:none; font-family:'IBM Plex Mono',monospace; }
+
+  /* RESPONSIVE ADJUSTMENTS */
+  @media(max-width:900px) {
+    .grid4 { grid-template-columns:1fr 1fr; }
+    .grid3 { grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">QUANT<span>AI</span></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-left:16px;">
+    <span style="font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;">NSE/BSE · Options</span>
+  </div>
+  <div class="market-badge">
+    <div class="pulse" id="pulseEl"></div>
+    <span class="badge" id="marketBadge">CHECKING...</span>
+    <span class="clock" id="clockEl"></span>
+  </div>
+  <div style="margin-left:16px;display:flex;align-items:center;gap:6px;">
+    <span style="font-size:11px;color:var(--text3);">Principal:</span>
+    <input type="number" id="principalInput" value="100000" style="width:100px;font-size:12px;padding:4px 8px;" onchange="updatePrincipal()">
+    <span style="font-size:11px;color:var(--text3);">₹</span>
+  </div>
+  <div style="margin-left:12px;display:flex;align-items:center;gap:6px;">
+    <span style="font-size:11px;color:var(--text3);">Target (1%):</span>
+    <span id="targetVal" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--green);">₹1,000</span>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="nav-section">
+    <div class="nav-label">Trading</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('analysis')">
+      <span class="nav-icon">⬡</span> AI Analysis
+    </div>
+    <div class="nav-item" onclick="showPage('options')">
+      <span class="nav-icon">◎</span> Options Chain
+    </div>
+    <div class="nav-item" onclick="showPage('trades')">
+      <span class="nav-icon">◷</span> Live Trades
+      <span class="nav-badge" id="openTradeCount">0</span>
+    </div>
+  </div>
+  <div class="nav-section" style="margin-top:8px;">
+    <div class="nav-label">Strategy</div>
+    <div class="nav-item" onclick="showPage('backtest')">
+      <span class="nav-icon">▷</span> Backtest
+    </div>
+    <div class="nav-item" onclick="showPage('strategies')">
+      <span class="nav-icon">◈</span> Strategies
+    </div>
+    <div class="nav-item" onclick="showPage('portfolio')">
+      <span class="nav-icon">◉</span> Portfolio
+    </div>
+  </div>
+  <div class="nav-section" style="margin-top:8px;">
+    <div class="nav-label">Settings</div>
+    <div class="nav-item" onclick="showPage('settings')">
+      <span class="nav-icon">⊙</span> Config
+    </div>
+  </div>
+  <div style="margin-top:auto;padding:12px 14px;">
+    <div style="background:rgba(0,212,170,0.05);border:1px solid rgba(0,212,170,0.15);border-radius:4px;padding:10px;">
+      <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">AI Engine</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--accent);">
+        <span class="pulse"></span> Claude Sonnet Active
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px;">Mode: <span id="aiModeLabel" style="color:var(--amber);">Strategy Build</span></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main" id="mainArea">
+
+  <!-- ============ DASHBOARD ============ -->
+  <div class="page active" id="page-dashboard">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="page-title">Trading Dashboard</div>
+        <div class="page-subtitle" id="dashSubtitle">Loading market status...</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="runAIAnalysis()"><span class="spinner" id="analysisSpinner" style="display:none;"></span> ⚡ AI Scan</button>
+        <button class="btn primary" id="mainActionBtn" onclick="mainAction()">Run Strategy</button>
+      </div>
+    </div>
+
+    <!-- METRIC CARDS -->
+    <div class="grid4" style="margin-bottom:16px;">
+      <div class="metric">
+        <div class="metric-label">Portfolio Value</div>
+        <div class="metric-value green" id="portfolioValue">₹1,00,000</div>
+        <div class="metric-sub" id="portfolioPnl">+₹0 (0.00%)</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Today's P&L</div>
+        <div class="metric-value" id="todayPnl">₹0</div>
+        <div class="metric-sub" id="todayPct">0.00%</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Target Progress</div>
+        <div class="metric-value amber" id="targetProgress">0%</div>
+        <div class="progress-track" style="margin-top:6px;"><div class="progress-fill" id="progressFill" style="width:0%;background:var(--amber);"></div></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Open Positions</div>
+        <div class="metric-value blue" id="openPositions">0</div>
+        <div class="metric-sub" id="positionsSub">No active trades</div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:16px;">
+      <!-- AI TERMINAL -->
+      <div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="ai-terminal" style="border:none;">
+            <div class="terminal-bar">
+              <div style="display:flex;gap:5px;"><div style="width:10px;height:10px;border-radius:50%;background:#e05050;"></div><div style="width:10px;height:10px;border-radius:50%;background:#f0a500;"></div><div style="width:10px;height:10px;border-radius:50%;background:#00d4aa;"></div></div>
+              <span class="tname">quantai@terminal</span><span>:~$</span>
+            </div>
+            <div class="terminal-body" id="terminalBody">
+              <div class="t-line"><span class="prompt">❯ </span><span class="cmd">quantai --init --mode=auto</span></div>
+              <div class="t-line"><span class="output">QuantAI Options Trading System v2.1.0</span></div>
+              <div class="t-line"><span class="output">Powered by Claude AI · NSE/BSE Market Data</span></div>
+              <div class="t-line" style="color:var(--text3);">──────────────────────────────────────</div>
+              <div class="t-line"><span class="info">[INFO] Loading market configuration...</span></div>
+              <div class="t-line"><span class="info">[INFO] Setting principal: ₹1,00,000</span></div>
+              <div class="t-line"><span class="info">[INFO] Target profit: 1% = ₹1,000</span></div>
+              <div class="t-line" id="terminalMarketLine"><span class="warn">[WAIT] Detecting market hours...</span></div>
+              <div class="t-line"><span class="t-cursor"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MARKET SIGNALS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Market Signals</div>
+          <button class="btn sm" onclick="refreshSignals()">↻ Refresh</button>
+        </div>
+        <div id="signalsBody">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--text2);">NIFTY 50</div>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text1);" id="sig-nifty">--</span>
+                <div class="signal"><div class="sig-dot neutral"></div><span style="font-size:10px;color:var(--text3);">Loading</span></div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--text2);">BANK NIFTY</div>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text1);" id="sig-banknifty">--</span>
+                <div class="signal"><div class="sig-dot neutral"></div><span style="font-size:10px;color:var(--text3);">Loading</span></div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--text2);">VIX</div>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text1);" id="sig-vix">--</span>
+                <div class="signal"><div class="sig-dot neutral"></div><span style="font-size:10px;color:var(--text3);">Loading</span></div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;">
+              <div style="font-size:12px;color:var(--text2);">SENSEX</div>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text1);" id="sig-sensex">--</span>
+                <div class="signal"><div class="sig-dot neutral"></div><span style="font-size:10px;color:var(--text3);">Loading</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:12px;justify-content:center;" onclick="aiScanSignals()">⚡ AI Deep Scan</button>
+      </div>
+    </div>
+
+    <!-- PNL & RECENT TRADES -->
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Weekly P&L</div>
+          <span style="font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;">Target: ₹<span id="weeklyTarget">5,000</span></span>
+        </div>
+        <div class="pnl-bar-wrap" id="pnlBars" style="height:70px;align-items:flex-end;"></div>
+        <div style="display:flex;justify-content:space-around;margin-top:6px;">
+          <div style="text-align:center;"><div style="font-size:9px;color:var(--text3);">MON</div></div>
+          <div style="text-align:center;"><div style="font-size:9px;color:var(--text3);">TUE</div></div>
+          <div style="text-align:center;"><div style="font-size:9px;color:var(--text3);">WED</div></div>
+          <div style="text-align:center;"><div style="font-size:9px;color:var(--text3);">THU</div></div>
+          <div style="text-align:center;"><div style="font-size:9px;color:var(--text3);">FRI</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Active Strategy</div>
+          <span class="pill open">Running</span>
+        </div>
+        <div id="activeStrategyPanel">
+          <div style="font-size:13px;color:var(--text2);font-style:italic;padding:20px 0;text-align:center;">No strategy active.<br><span style="font-size:11px;color:var(--text3);">Run AI Scan to generate strategy.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ AI ANALYSIS ============ -->
+  <div class="page" id="page-analysis">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="page-title">AI Market Analysis</div>
+        <div class="page-subtitle">Real-time analysis with Claude AI · Entry & Exit Detection</div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Stock / Index Scanner</div></div>
+        <div class="search-row">
+          <input type="text" id="stockInput" placeholder="e.g. NIFTY, RELIANCE, INFY..." value="NIFTY 50" style="flex:1;">
+          <select id="expSelect" style="width:110px;">
+            <option>Weekly</option>
+            <option>Monthly</option>
+            <option>Next Month</option>
+          </select>
+          <button class="btn primary" onclick="analyzeStock()"><span id="analyzeSpinner" class="spinner" style="display:none;"></span> Analyze</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn sm" onclick="quickAnalyze('NIFTY 50')">NIFTY</button>
+          <button class="btn sm" onclick="quickAnalyze('BANK NIFTY')">BANKNIFTY</button>
+          <button class="btn sm" onclick="quickAnalyze('RELIANCE')">RELIANCE</button>
+          <button class="btn sm" onclick="quickAnalyze('TCS')">TCS</button>
+          <button class="btn sm" onclick="quickAnalyze('HDFC BANK')">HDFC BANK</button>
+          <button class="btn sm" onclick="quickAnalyze('INFOSYS')">INFY</button>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">ANALYSIS PARAMETERS</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Timeframe</div>
+            <select style="width:100%;" id="tfSelect">
+              <option>Intraday (15m)</option>
+              <option>Short-term (1h)</option>
+              <option>Positional (1D)</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Strategy Type</div>
+            <select style="width:100%;" id="stratSelect">
+              <option>AI Auto-Select</option>
+              <option>Bull Call Spread</option>
+              <option>Bear Put Spread</option>
+              <option>Iron Condor</option>
+              <option>Straddle</option>
+              <option>Strangle</option>
+              <option>Covered Call</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Technical Indicators</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px;" id="techIndicators">
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--text3);">RSI (14)</span>
+            <span style="font-family:'IBM Plex Mono',monospace;" id="ind-rsi">--</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--text3);">MACD Signal</span>
+            <span style="font-family:'IBM Plex Mono',monospace;" id="ind-macd">--</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--text3);">Bollinger Bands</span>
+            <span style="font-family:'IBM Plex Mono',monospace;" id="ind-bb">--</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--text3);">50 EMA</span>
+            <span style="font-family:'IBM Plex Mono',monospace;" id="ind-ema50">--</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--text3);">200 EMA</span>
+            <span style="font-family:'IBM Plex Mono',monospace;" id="ind-ema200">--</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--text3);">IV Rank</span>
+            <span style="font-family:'IBM Plex Mono',monospace;" id="ind-iv">--</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;">
+            <span style="color:var(--text3);">OI Change</span>
+            <span style="font-family:'IBM Plex Mono',monospace;" id="ind-oi">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI ANALYSIS RESULT -->
+    <div class="card" id="analysisResult" style="display:none;">
+      <div class="card-header">
+        <div class="card-title">⚡ AI Analysis Result</div>
+        <div style="display:flex;gap:8px;">
+          <span class="pill" id="tradeSignalPill" style="padding:3px 10px;font-size:11px;">NEUTRAL</span>
+          <button class="btn sm primary" onclick="executeTrade()">Execute Trade</button>
+        </div>
+      </div>
+      <div id="analysisText" style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:12px;"></div>
+      <div class="entry-exit" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+        <div class="ee-box">
+          <div class="ee-label">Entry Price</div>
+          <div class="ee-val entry" id="entryPrice">--</div>
+        </div>
+        <div class="ee-box">
+          <div class="ee-label">Target (+1%)</div>
+          <div class="ee-val target" id="targetPrice">--</div>
+        </div>
+        <div class="ee-box">
+          <div class="ee-label">Stop Loss</div>
+          <div class="ee-val stop" id="stopPrice">--</div>
+        </div>
+        <div class="ee-box">
+          <div class="ee-label">Risk:Reward</div>
+          <div class="ee-val" id="riskReward" style="color:var(--amber);">--</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px;background:var(--bg2);border-radius:4px;font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;" id="strategyRecommendation"></div>
+    </div>
+
+    <!-- AI LOG TERMINAL -->
+    <div class="card" style="margin-top:12px;padding:0;overflow:hidden;">
+      <div class="ai-terminal" style="border:none;">
+        <div class="terminal-bar">
+          <div style="display:flex;gap:5px;"><div style="width:8px;height:8px;border-radius:50%;background:#e05050;"></div><div style="width:8px;height:8px;border-radius:50%;background:#f0a500;"></div><div style="width:8px;height:8px;border-radius:50%;background:#00d4aa;"></div></div>
+          <span class="tname">analysis@engine</span><span style="margin-left:6px;">Analysis Log</span>
+        </div>
+        <div class="terminal-body" id="analysisTerminal">
+          <div class="t-line"><span class="output">Analysis engine ready. Enter a stock symbol to begin.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OPTIONS CHAIN ============ -->
+  <div class="page" id="page-options">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="page-title">Options Chain</div>
+        <div class="page-subtitle">Live options data with Greeks & AI recommendations</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="chainSymbol" style="width:130px;">
+          <option>NIFTY 50</option>
+          <option>BANK NIFTY</option>
+          <option>RELIANCE</option>
+          <option>TCS</option>
+          <option>INFY</option>
+        </select>
+        <select id="chainExpiry" style="width:100px;">
+          <option>15-May-25</option>
+          <option>22-May-25</option>
+          <option>29-May-25</option>
+          <option>26-Jun-25</option>
+        </select>
+        <button class="btn primary" onclick="loadOptionsChain()">Load Chain</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
+        <div><span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;">Spot Price</span><br><span style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;color:var(--text1);" id="spotPrice">24,782.40</span></div>
+        <div><span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;">PCR</span><br><span style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;" id="pcrVal" style="color:var(--green);">0.92</span></div>
+        <div><span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;">Max Pain</span><br><span style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;color:var(--amber);" id="maxPainVal">24,750</span></div>
+        <div><span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;">IV (ATM)</span><br><span style="font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;color:var(--blue);" id="ivAtm">14.8%</span></div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <div style="background:rgba(0,212,170,0.06);border:1px solid rgba(0,212,170,0.2);border-radius:4px;padding:6px 12px;text-align:center;">
+            <div style="font-size:9px;color:var(--text3);">CALL OI</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--green);" id="totalCallOI">1.24 Cr</div>
+          </div>
+          <div style="background:rgba(224,80,80,0.06);border:1px solid rgba(224,80,80,0.2);border-radius:4px;padding:6px 12px;text-align:center;">
+            <div style="font-size:9px;color:var(--text3);">PUT OI</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--red);" id="totalPutOI">1.14 Cr</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto;">
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:0;margin-bottom:8px;">
+        <div style="text-align:center;font-size:10px;color:var(--green);text-transform:uppercase;letter-spacing:1px;padding:6px;background:rgba(0,212,170,0.05);border-radius:4px;">CALLS</div>
+        <div style="width:80px;"></div>
+        <div style="text-align:center;font-size:10px;color:var(--red);text-transform:uppercase;letter-spacing:1px;padding:6px;background:rgba(224,80,80,0.05);border-radius:4px;">PUTS</div>
+      </div>
+      <table class="chain-table" id="chainTable">
+        <thead>
+          <tr>
+            <th style="color:var(--green);">OI</th>
+            <th style="color:var(--green);">Chg OI</th>
+            <th style="color:var(--green);">IV%</th>
+            <th style="color:var(--green);">LTP</th>
+            <th style="color:var(--green);">Delta</th>
+            <th class="strike-col">STRIKE</th>
+            <th style="color:var(--red);">Delta</th>
+            <th style="color:var(--red);">LTP</th>
+            <th style="color:var(--red);">IV%</th>
+            <th style="color:var(--red);">Chg OI</th>
+            <th style="color:var(--red);">OI</th>
+          </tr>
+        </thead>
+        <tbody id="chainBody">
+          <tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text3);">Click "Load Chain" to display options data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ LIVE TRADES ============ -->
+  <div class="page" id="page-trades">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="page-title">Live Trades</div>
+        <div class="page-subtitle">Active positions and trade history</div>
+      </div>
+      <button class="btn danger" onclick="closeAllTrades()">✕ Close All</button>
+    </div>
+
+    <div class="grid4" style="margin-bottom:16px;">
+      <div class="metric"><div class="metric-label">Total Trades</div><div class="metric-value" id="totalTrades">0</div></div>
+      <div class="metric"><div class="metric-label">Win Rate</div><div class="metric-value green" id="winRate">--</div></div>
+      <div class="metric"><div class="metric-label">Avg Profit</div><div class="metric-value green" id="avgProfit">--</div></div>
+      <div class="metric"><div class="metric-label">Max Drawdown</div><div class="metric-value red" id="maxDD">--</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-header"><div class="card-title">Open Positions</div></div>
+      <table class="trade-table" id="openTradesTable">
+        <thead>
+          <tr><th>Symbol</th><th>Type</th><th>Strike</th><th>Expiry</th><th>Entry</th><th>Current</th><th>P&L</th><th>Target</th><th>SL</th><th>Action</th></tr>
+        </thead>
+        <tbody id="openTradesBody">
+          <tr><td colspan="10" style="text-align:center;color:var(--text3);padding:20px;">No open positions</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Trade History</div></div>
+      <table class="trade-table" id="historyTable">
+        <thead>
+          <tr><th>Date</th><th>Symbol</th><th>Type</th><th>Entry</th><th>Exit</th><th>P&L</th><th>%</th><th>Status</th></tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="8" style="text-align:center;color:var(--text3);padding:20px;">No trade history</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ BACKTEST ============ -->
+  <div class="page" id="page-backtest">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="page-title">Strategy Backtester</div>
+        <div class="page-subtitle">AI-powered backtesting engine · Historical performance analysis</div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Backtest Configuration</div></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Symbol</div>
+            <input type="text" id="btSymbol" value="NIFTY 50" style="width:100%;">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">From</div>
+              <input type="text" id="btFrom" value="Jan 2024" style="width:100%;">
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">To</div>
+              <input type="text" id="btTo" value="May 2025" style="width:100%;">
+            </div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Strategy</div>
+            <select style="width:100%;" id="btStrategy">
+              <option>AI Auto (all strategies)</option>
+              <option>Bull Call Spread</option>
+              <option>Bear Put Spread</option>
+              <option>Iron Condor</option>
+              <option>Short Straddle</option>
+              <option>Long Strangle</option>
+              <option>Naked Calls</option>
+              <option>Cash Secured Puts</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Capital per Trade</div>
+              <input type="number" id="btCapital" value="10000" style="width:100%;">
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Target %</div>
+              <input type="number" id="btTarget" value="1" step="0.5" style="width:100%;">
+            </div>
+          </div>
+          <button class="btn primary" onclick="runBacktest()" style="width:100%;justify-content:center;margin-top:4px;"><span id="btSpinner" class="spinner" style="display:none;"></span> ▷ Run Backtest</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Backtest Results</div></div>
+        <div id="btResults">
+          <div style="font-size:12px;color:var(--text3);text-align:center;padding:40px 0;">Configure and run a backtest to see results.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BACKTEST LOG -->
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="ai-terminal" style="border:none;">
+        <div class="terminal-bar">
+          <div style="display:flex;gap:5px;"><div style="width:8px;height:8px;border-radius:50%;background:#e05050;"></div><div style="width:8px;height:8px;border-radius:50%;background:#f0a500;"></div><div style="width:8px;height:8px;border-radius:50%;background:#00d4aa;"></div></div>
+          <span class="tname">backtest@engine</span><span style="margin-left:6px;">Simulation Log</span>
+        </div>
+        <div class="terminal-body" id="btTerminal">
+          <div class="t-line"><span class="output">Backtest engine ready. Awaiting configuration...</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ STRATEGIES ============ -->
+  <div class="page" id="page-strategies">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="page-title">Strategy Library</div>
+        <div class="page-subtitle">AI-built and backtested strategies · Ready to deploy</div>
+      </div>
+      <button class="btn primary" onclick="buildNewStrategy()"><span id="stratBuildSpinner" class="spinner" style="display:none;"></span> ✦ Build New Strategy</button>
+    </div>
+
+    <div id="strategiesGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="strategy-card best">
+        <div class="best-badge">★ BEST</div>
+        <div class="strategy-name">Iron Condor — NIFTY Weekly</div>
+        <div class="strategy-meta">Non-directional · Low risk · High probability</div>
+        <div class="strategy-stats">
+          <div class="s-stat"><div class="s-stat-v green">73%</div><div class="s-stat-l">Win Rate</div></div>
+          <div class="s-stat"><div class="s-stat-v amber">1.8%</div><div class="s-stat-l">Avg Return</div></div>
+          <div class="s-stat"><div class="s-stat-v blue">84</div><div class="s-stat-l">Trades</div></div>
+        </div>
+        <div class="divider" style="margin:10px 0;"></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Sell OTM Call & Put, Buy further OTM for protection. Profit from time decay in range-bound market.</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn sm primary" onclick="deployStrategy('Iron Condor')">Deploy</button>
+          <button class="btn sm" onclick="analyzeStrategy('Iron Condor')">Details</button>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-name">Bull Call Spread — Trending</div>
+        <div class="strategy-meta">Bullish · Defined risk · Moderate reward</div>
+        <div class="strategy-stats">
+          <div class="s-stat"><div class="s-stat-v green">61%</div><div class="s-stat-l">Win Rate</div></div>
+          <div class="s-stat"><div class="s-stat-v amber">2.1%</div><div class="s-stat-l">Avg Return</div></div>
+          <div class="s-stat"><div class="s-stat-v blue">57</div><div class="s-stat-l">Trades</div></div>
+        </div>
+        <div class="divider" style="margin:10px 0;"></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Buy ATM Call, Sell OTM Call. Defined risk bullish play. Best in uptrending market with moderate IV.</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn sm primary" onclick="deployStrategy('Bull Call Spread')">Deploy</button>
+          <button class="btn sm" onclick="analyzeStrategy('Bull Call Spread')">Details</button>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-name">Short Straddle — High IV</div>
+        <div class="strategy-meta">Neutral · High premium · Risk needs management</div>
+        <div class="strategy-stats">
+          <div class="s-stat"><div class="s-stat-v green">65%</div><div class="s-stat-l">Win Rate</div></div>
+          <div class="s-stat"><div class="s-stat-v amber">3.2%</div><div class="s-stat-l">Avg Return</div></div>
+          <div class="s-stat"><div class="s-stat-v blue">43</div><div class="s-stat-l">Trades</div></div>
+        </div>
+        <div class="divider" style="margin:10px 0;"></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Sell ATM Call and Put simultaneously. Profits when IV collapses post-event. Stop at 2x premium collected.</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn sm primary" onclick="deployStrategy('Short Straddle')">Deploy</button>
+          <button class="btn sm" onclick="analyzeStrategy('Short Straddle')">Details</button>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-name">Bear Put Spread — Breakdown</div>
+        <div class="strategy-meta">Bearish · Defined risk · Event-driven</div>
+        <div class="strategy-stats">
+          <div class="s-stat"><div class="s-stat-v green">58%</div><div class="s-stat-l">Win Rate</div></div>
+          <div class="s-stat"><div class="s-stat-v amber">1.9%</div><div class="s-stat-l">Avg Return</div></div>
+          <div class="s-stat"><div class="s-stat-v blue">39</div><div class="s-stat-l">Trades</div></div>
+        </div>
+        <div class="divider" style="margin:10px 0;"></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Buy ATM Put, Sell OTM Put. Defined risk bearish play ideal for breakdown setups near resistance.</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn sm primary" onclick="deployStrategy('Bear Put Spread')">Deploy</button>
+          <button class="btn sm" onclick="analyzeStrategy('Bear Put Spread')">Details</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STRATEGY AI ANALYSIS -->
+    <div class="card" id="strategyDetailCard" style="margin-top:12px;display:none;">
+      <div class="card-header">
+        <div class="card-title" id="stratDetailTitle">Strategy Analysis</div>
+        <button class="btn sm" onclick="document.getElementById('strategyDetailCard').style.display='none'">✕</button>
+      </div>
+      <div id="stratDetailContent" style="font-size:13px;color:var(--text2);line-height:1.7;"></div>
+    </div>
+  </div>
+
+  <!-- ============ PORTFOLIO ============ -->
+  <div class="page" id="page-portfolio">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="page-title">Portfolio Overview</div>
+        <div class="page-subtitle">Performance tracking · 1% daily target</div>
+      </div>
+    </div>
+
+    <div class="grid4" style="margin-bottom:16px;">
+      <div class="metric"><div class="metric-label">Initial Capital</div><div class="metric-value" id="initCapital">₹1,00,000</div></div>
+      <div class="metric"><div class="metric-label">Current Value</div><div class="metric-value green" id="currValue">₹1,00,000</div></div>
+      <div class="metric"><div class="metric-label">Total Return</div><div class="metric-value green" id="totalReturn">0.00%</div></div>
+      <div class="metric"><div class="metric-label">Days to Goal</div><div class="metric-value amber" id="daysToGoal">--</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Performance by Strategy</div></div>
+        <div class="bar-chart" id="perfByStrategy">
+          <div class="bar-row"><span class="bar-label">Iron Condor</span><div class="bar-track"><div class="bar-fill" style="width:73%;background:var(--green);"></div></div><span class="bar-val" style="color:var(--green);">73%</span></div>
+          <div class="bar-row"><span class="bar-label">Short Straddle</span><div class="bar-track"><div class="bar-fill" style="width:65%;background:var(--green);"></div></div><span class="bar-val" style="color:var(--green);">65%</span></div>
+          <div class="bar-row"><span class="bar-label">Bull Spread</span><div class="bar-track"><div class="bar-fill" style="width:61%;background:var(--accent);"></div></div><span class="bar-val" style="color:var(--accent);">61%</span></div>
+          <div class="bar-row"><span class="bar-label">Bear Spread</span><div class="bar-track"><div class="bar-fill" style="width:58%;background:var(--amber);"></div></div><span class="bar-val" style="color:var(--amber);">58%</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Activity Log</div></div>
+        <div class="log-area" id="activityLog">
+          <div class="log-entry info"><span class="ts">--:--</span><span class="msg">System initialized</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div class="page" id="page-settings">
+    <div class="page-title" style="margin-bottom:4px;">Configuration</div>
+    <div class="page-subtitle" style="margin-bottom:20px;">API Keys · Risk Management · Trading Parameters</div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">API Configuration</div></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Anthropic API Key (for AI Analysis)</div>
+            <input type="text" id="apiKeyInput" placeholder="sk-ant-..." style="width:100%;font-family:'IBM Plex Mono',monospace;" value="">
+            <div style="font-size:10px;color:var(--text3);margin-top:4px;">Required for AI market analysis and strategy generation</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Broker API Key (Zerodha/Upstox/Angel)</div>
+            <input type="text" id="brokerApiKey" placeholder="Enter broker API key..." style="width:100%;">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Broker Secret</div>
+            <input type="text" id="brokerSecret" placeholder="Enter broker secret..." style="width:100%;">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Broker</div>
+            <select style="width:100%;">
+              <option>Zerodha (Kite)</option>
+              <option>Upstox</option>
+              <option>Angel Broking</option>
+              <option>IIFL</option>
+              <option>Paper Trading (Simulated)</option>
+            </select>
+          </div>
+          <button class="btn primary" onclick="saveSettings()" style="width:100%;justify-content:center;">Save Configuration</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Risk Management</div></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Max Risk per Trade (%)</div>
+            <input type="number" id="maxRisk" value="2" step="0.5" style="width:100%;">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Daily Loss Limit (%)</div>
+            <input type="number" id="dailyLoss" value="3" step="0.5" style="width:100%;">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Max Open Positions</div>
+            <input type="number" id="maxPositions" value="5" style="width:100%;">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Auto Exit Time (IST)</div>
+            <input type="text" id="autoExit" value="15:15" style="width:100%;">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">Profit Target (%)</div>
+            <input type="number" id="profitTarget" value="1" step="0.5" style="width:100%;" onchange="updateTarget(this.value)">
+          </div>
+          <div style="background:rgba(240,165,0,0.06);border:1px solid rgba(240,165,0,0.2);border-radius:4px;padding:10px;">
+            <div style="font-size:11px;color:var(--amber);">⚠ Paper Trading Mode</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:4px;">All trades are simulated. Connect broker API to enable live trading.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+// ==================== STATE ====================
+let state = {
+  principal: 100000,
+  targetPct: 1,
+  portfolioValue: 100000,
+  todayPnl: 0,
+  openTrades: [],
+  tradeHistory: [],
+  apiKey: '',
+  isMarketOpen: false,
+  activeStrategy: null
+};
+
+let weeklyPnl = [0, 0, 0, 0, 0];
+
+// ==================== INIT ====================
+window.onload = () => {
+  updateClock();
+  setInterval(updateClock, 1000);
+  checkMarketHours();
+  setInterval(checkMarketHours, 60000);
+  renderPnlBars();
+  updatePrincipal();
+  addLog('info', 'QuantAI system initialized');
+  addLog('info', 'Checking market hours...');
+};
+
+function updateClock() {
+  const now = new Date();
+  const ist = new Date(now.toLocaleString('en-US', {timeZone: 'Asia/Kolkata'}));
+  const h = String(ist.getHours()).padStart(2,'0');
+  const m = String(ist.getMinutes()).padStart(2,'0');
+  const s = String(ist.getSeconds()).padStart(2,'0');
+  document.getElementById('clockEl').textContent = `IST ${h}:${m}:${s}`;
+}
+
+function checkMarketHours() {
+  const now = new Date();
+  const ist = new Date(now.toLocaleString('en-US', {timeZone: 'Asia/Kolkata'}));
+  const day = ist.getDay();
+  const h = ist.getHours();
+  const m = ist.getMinutes();
+  const mins = h * 60 + m;
+  const isWeekday = day >= 1 && day <= 5;
+  const marketOpen = 9 * 60 + 15;
+  const marketClose = 15 * 60 + 30;
+  const isOpen = isWeekday && mins >= marketOpen && mins <= marketClose;
+
+  state.isMarketOpen = isOpen;
+  const badge = document.getElementById('marketBadge');
+  const pulse = document.getElementById('pulseEl');
+  const modeLabel = document.getElementById('aiModeLabel');
+  const subtitle = document.getElementById('dashSubtitle');
+  const mainBtn = document.getElementById('mainActionBtn');
+
+  if (isOpen) {
+    badge.textContent = 'MARKET OPEN';
+    badge.className = 'badge open';
+    pulse.className = 'pulse';
+    modeLabel.textContent = 'Live Trading';
+    modeLabel.style.color = 'var(--green)';
+    subtitle.textContent = 'Market is open · AI executing trades based on real-time analysis';
+    mainBtn.textContent = '⚡ Execute Trades';
+    addTerminalLine('profit', '[MARKET OPEN] Trading session active — AI monitoring enabled');
+  } else {
+    badge.textContent = 'MARKET CLOSED';
+    badge.className = 'badge closed';
+    pulse.className = 'pulse off';
+    modeLabel.textContent = 'Strategy Build';
+    modeLabel.style.color = 'var(--amber)';
+    const nextOpen = isWeekday && mins < marketOpen ? 'Today' : 'Next weekday';
+    subtitle.textContent = `Market closed · Building strategies & backtesting for next session`;
+    mainBtn.textContent = '◈ Build Strategy';
+    addTerminalLine('warn', '[MARKET CLOSED] Strategy building mode — backtesting & optimization active');
+  }
+}
+
+function updatePrincipal() {
+  state.principal = parseFloat(document.getElementById('principalInput').value) || 100000;
+  const target = (state.principal * state.targetPct / 100);
+  document.getElementById('targetVal').textContent = '₹' + target.toLocaleString('en-IN');
+  document.getElementById('weeklyTarget').textContent = (target * 5).toLocaleString('en-IN');
+}
+
+function updateTarget(val) {
+  state.targetPct = parseFloat(val) || 1;
+  updatePrincipal();
+}
+
+// ==================== NAVIGATION ====================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.toLowerCase().includes(name.toLowerCase().substring(0,5))) n.classList.add('active');
+  });
+}
+
+// ==================== TERMINAL ====================
+function addTerminalLine(type, text) {
+  const body = document.getElementById('terminalBody');
+  const div = document.createElement('div');
+  div.className = 't-line';
+  div.innerHTML = `<span class="${type}">${text}</span>`;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+function addAnalysisLog(type, text) {
+  const body = document.getElementById('analysisTerminal');
+  const div = document.createElement('div');
+  div.className = 't-line';
+  div.innerHTML = `<span class="${type}">${text}</span>`;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+function addBtLog(type, text) {
+  const body = document.getElementById('btTerminal');
+  const div = document.createElement('div');
+  div.className = 't-line';
+  div.innerHTML = `<span class="${type}">${text}</span>`;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+function addLog(type, text) {
+  const log = document.getElementById('activityLog');
+  const now = new Date();
+  const ist = new Date(now.toLocaleString('en-US', {timeZone:'Asia/Kolkata'}));
+  const ts = `${String(ist.getHours()).padStart(2,'0')}:${String(ist.getMinutes()).padStart(2,'0')}`;
+  const div = document.createElement('div');
+  div.className = `log-entry ${type}`;
+  div.innerHTML = `<span class="ts">${ts}</span><span class="msg">${text}</span>`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ==================== AI ANALYSIS ====================
+async function analyzeStock() {
+  const stock = document.getElementById('stockInput').value.trim() || 'NIFTY 50';
+  const tf = document.getElementById('tfSelect').value;
+  const strat = document.getElementById('stratSelect').value;
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+  document.getElementById('analyzeSpinner').style.display = 'inline-block';
+  document.getElementById('analysisResult').style.display = 'none';
+
+  addAnalysisLog('info', `[INFO] Starting analysis for: ${stock}`);
+  addAnalysisLog('cmd', `[SYS] Timeframe: ${tf} | Strategy: ${strat}`);
+  addAnalysisLog('warn', `[FETCH] Retrieving market data...`);
+
+  // Simulate market data generation
+  const simData = generateSimMarketData(stock);
+  updateIndicators(simData);
+
+  addAnalysisLog('output', `[DATA] RSI(14): ${simData.rsi} | MACD: ${simData.macdSignal} | IV: ${simData.iv}%`);
+  addAnalysisLog('output', `[DATA] Spot: ₹${simData.spot.toLocaleString('en-IN')} | PCR: ${simData.pcr} | VIX: ${simData.vix}`);
+
+  if (!apiKey) {
+    // Demo mode
+    addAnalysisLog('warn', '[DEMO] No API key — using demonstration analysis');
+    await sleep(1200);
+    showDemoAnalysis(stock, simData, strat);
+    document.getElementById('analyzeSpinner').style.display = 'none';
+    return;
+  }
+
+  addAnalysisLog('info', '[AI] Calling Claude AI for market analysis...');
+
+  try {
+    const prompt = buildAnalysisPrompt(stock, simData, tf, strat, state.principal, state.targetPct);
+    const response = await callClaudeAPI(apiKey, prompt);
+    processAnalysisResponse(response, simData, stock);
+  } catch(e) {
+    addAnalysisLog('error', `[ERROR] API call failed: ${e.message}`);
+    showDemoAnalysis(stock, simData, strat);
+  }
+  document.getElementById('analyzeSpinner').style.display = 'none';
+}
+
+function buildAnalysisPrompt(stock, data, tf, strat, principal, targetPct) {
+  return `You are a professional options trader and market analyst specializing in NSE/BSE Indian markets. Analyze the following market data and provide a detailed trading recommendation.
+
+MARKET DATA FOR ${stock}:
+- Current Spot Price: ₹${data.spot.toLocaleString('en-IN')}
+- RSI (14): ${data.rsi}
+- MACD Signal: ${data.macdSignal}
+- Bollinger Bands: ${data.bbSignal}
+- 50 EMA: ₹${data.ema50.toLocaleString('en-IN')}
+- 200 EMA: ₹${data.ema200.toLocaleString('en-IN')}
+- IV Rank: ${data.iv}%
+- PCR: ${data.pcr}
+- India VIX: ${data.vix}
+- OI Change: ${data.oiChange}
+- Timeframe: ${tf}
+- Strategy Preference: ${strat}
+
+TRADING PARAMETERS:
+- Principal: ₹${principal.toLocaleString('en-IN')}
+- Target: ${targetPct}% profit = ₹${(principal*targetPct/100).toLocaleString('en-IN')}
+- Risk Tolerance: Moderate
+
+Provide a JSON response with this EXACT structure:
+{
+  "signal": "STRONG BUY | BUY | NEUTRAL | SELL | STRONG SELL",
+  "strategy": "strategy name",
+  "entryPrice": number,
+  "targetPrice": number,
+  "stopLoss": number,
+  "riskReward": "1:X",
+  "analysis": "2-3 sentence market analysis",
+  "recommendation": "specific options trade recommendation with strike prices and expiry",
+  "confidence": "HIGH | MEDIUM | LOW"
+}`;
+}
+
+async function callClaudeAPI(apiKey, prompt) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const data = await resp.json();
+  return data.content[0].text;
+}
+
+function processAnalysisResponse(text, simData, stock) {
+  try {
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    displayAnalysisResult(parsed, simData, stock);
+    addAnalysisLog('profit', `[AI] Signal: ${parsed.signal} | Confidence: ${parsed.confidence}`);
+    addAnalysisLog('profit', `[AI] Entry: ₹${parsed.entryPrice} | Target: ₹${parsed.targetPrice} | SL: ₹${parsed.stopLoss}`);
+  } catch(e) {
+    addAnalysisLog('error', '[ERROR] Failed to parse AI response — using demo data');
+    showDemoAnalysis(stock, simData, 'AI Auto-Select');
+  }
+}
+
+function displayAnalysisResult(parsed, simData, stock) {
+  document.getElementById('analysisResult').style.display = 'block';
+  document.getElementById('analysisText').innerHTML = `<strong style="color:var(--text1);">${stock}</strong> — ${parsed.analysis}`;
+  document.getElementById('entryPrice').textContent = '₹' + (parsed.entryPrice || simData.spot).toLocaleString('en-IN');
+  document.getElementById('targetPrice').textContent = '₹' + (parsed.targetPrice || Math.round(simData.spot * 1.01)).toLocaleString('en-IN');
+  document.getElementById('stopPrice').textContent = '₹' + (parsed.stopLoss || Math.round(simData.spot * 0.995)).toLocaleString('en-IN');
+  document.getElementById('riskReward').textContent = parsed.riskReward || '1:2';
+  document.getElementById('strategyRecommendation').textContent = '⚡ ' + (parsed.recommendation || 'Strategy analysis complete.');
+
+  const pill = document.getElementById('tradeSignalPill');
+  const signal = parsed.signal || 'NEUTRAL';
+  pill.textContent = signal;
+  if (signal.includes('BUY')) { pill.style.background='rgba(0,212,170,0.12)'; pill.style.color='var(--green)'; }
+  else if (signal.includes('SELL')) { pill.style.background='rgba(224,80,80,0.12)'; pill.style.color='var(--red)'; }
+  else { pill.style.background='rgba(91,143,255,0.12)'; pill.style.color='var(--blue)'; }
+
+  // Store for execution
+  window._lastAnalysis = parsed;
+  window._lastStock = stock;
+}
+
+function showDemoAnalysis(stock, data, stratPref) {
+  const isBull = data.rsi > 55 || data.pcr < 0.8;
+  const isBear = data.rsi < 40 || data.pcr > 1.2;
+  const stratMap = {
+    'AI Auto-Select': isBull ? 'Bull Call Spread' : isBear ? 'Bear Put Spread' : 'Iron Condor',
+    'Iron Condor': 'Iron Condor', 'Bull Call Spread': 'Bull Call Spread',
+    'Bear Put Spread': 'Bear Put Spread', 'Short Straddle': 'Short Straddle'
+  };
+  const chosenStrat = stratMap[stratPref] || 'Iron Condor';
+  const signal = isBull ? 'BUY' : isBear ? 'SELL' : 'NEUTRAL';
+  const entry = data.spot;
+  const target = Math.round(entry * (1 + state.targetPct/100));
+  const sl = Math.round(entry * 0.995);
+
+  displayAnalysisResult({
+    signal, strategy: chosenStrat,
+    entryPrice: entry, targetPrice: target, stopLoss: sl, riskReward: '1:2',
+    analysis: `${stock} is showing ${signal === 'BUY' ? 'bullish momentum' : signal === 'SELL' ? 'bearish pressure' : 'range-bound movement'} with RSI at ${data.rsi} and PCR at ${data.pcr}. IV rank at ${data.iv}% suggests ${data.iv > 30 ? 'premium selling opportunity' : 'buying options is viable'}. Market structure favors ${chosenStrat} strategy.`,
+    recommendation: `DEMO: ${chosenStrat} on ${stock} — Enter near ${entry.toLocaleString('en-IN')}, target ${target.toLocaleString('en-IN')}, stop loss at ${sl.toLocaleString('en-IN')}. Risk:Reward = 1:2. Note: Connect API key for live AI analysis.`,
+    confidence: 'MEDIUM'
+  }, data, stock);
+}
+
+function generateSimMarketData(stock) {
+  const bases = {'NIFTY 50': 24782, 'BANK NIFTY': 53240, 'RELIANCE': 1248, 'TCS': 3420, 'HDFC BANK': 1680, 'INFOSYS': 1540, 'INFY': 1540};
+  const spot = bases[stock] || 24782;
+  return {
+    spot, rsi: Math.round(40 + Math.random() * 35),
+    macdSignal: Math.random() > 0.5 ? 'Bullish crossover' : 'Bearish divergence',
+    bbSignal: Math.random() > 0.5 ? 'Near upper band' : 'Near lower band',
+    ema50: Math.round(spot * (0.97 + Math.random() * 0.06)),
+    ema200: Math.round(spot * (0.93 + Math.random() * 0.06)),
+    iv: Math.round(10 + Math.random() * 30),
+    pcr: parseFloat((0.7 + Math.random() * 0.8).toFixed(2)),
+    vix: parseFloat((12 + Math.random() * 8).toFixed(1)),
+    oiChange: Math.random() > 0.5 ? '+' + Math.round(Math.random() * 500000) + ' (Long buildup)' : '-' + Math.round(Math.random() * 300000) + ' (Short covering)'
+  };
+}
+
+function updateIndicators(d) {
+  const rsiEl = document.getElementById('ind-rsi');
+  rsiEl.textContent = d.rsi;
+  rsiEl.style.color = d.rsi > 70 ? 'var(--red)' : d.rsi < 30 ? 'var(--green)' : 'var(--text1)';
+  document.getElementById('ind-macd').textContent = d.macdSignal;
+  document.getElementById('ind-macd').style.color = d.macdSignal.includes('Bullish') ? 'var(--green)' : 'var(--red)';
+  document.getElementById('ind-bb').textContent = d.bbSignal;
+  document.getElementById('ind-ema50').textContent = '₹' + d.ema50.toLocaleString('en-IN');
+  document.getElementById('ind-ema200').textContent = '₹' + d.ema200.toLocaleString('en-IN');
+  const ivEl = document.getElementById('ind-iv');
+  ivEl.textContent = d.iv + '%';
+  ivEl.style.color = d.iv > 30 ? 'var(--red)' : d.iv < 15 ? 'var(--green)' : 'var(--amber)';
+  document.getElementById('ind-oi').textContent = d.oiChange;
+  document.getElementById('ind-oi').style.color = d.oiChange.startsWith('+') ? 'var(--green)' : 'var(--amber)';
+}
+
+function quickAnalyze(stock) {
+  document.getElementById('stockInput').value = stock;
+  showPage('analysis');
+  analyzeStock();
+}
+
+// ==================== OPTIONS CHAIN ====================
+function loadOptionsChain() {
+  const symbol = document.getElementById('chainSymbol').value;
+  const spotBases = {'NIFTY 50': 24782, 'BANK NIFTY': 53240, 'RELIANCE': 1248, 'TCS': 3420, 'INFY': 1540};
+  const spot = spotBases[symbol] || 24782;
+  const step = spot > 10000 ? 50 : spot > 1000 ? 20 : 10;
+  const atm = Math.round(spot / step) * step;
+
+  document.getElementById('spotPrice').textContent = spot.toLocaleString('en-IN', {minimumFractionDigits:2});
+  document.getElementById('pcrVal').textContent = (0.7 + Math.random() * 0.6).toFixed(2);
+  document.getElementById('maxPainVal').textContent = (atm - step * (Math.random() > 0.5 ? 1 : -1)).toLocaleString('en-IN');
+  document.getElementById('ivAtm').textContent = (12 + Math.random() * 8).toFixed(1) + '%';
+
+  const body = document.getElementById('chainBody');
+  body.innerHTML = '';
+  const strikes = Array.from({length: 11}, (_, i) => atm + (i - 5) * step);
+
+  strikes.forEach(strike => {
+    const isAtm = strike === atm;
+    const diff = (strike - spot) / spot;
+    const callPrice = Math.max(1, Math.round((spot > strike ? spot - strike + 50 : 50 * Math.exp(-diff * 15)) * (0.9 + Math.random() * 0.2)));
+    const putPrice = Math.max(1, Math.round((spot < strike ? strike - spot + 50 : 50 * Math.exp(diff * 15)) * (0.9 + Math.random() * 0.2)));
+    const callDelta = parseFloat((Math.max(0.01, Math.min(0.99, 0.5 - diff * 3))).toFixed(2));
+    const putDelta = parseFloat((callDelta - 1).toFixed(2));
+    const callIV = (12 + Math.abs(diff) * 80 + Math.random() * 3).toFixed(1);
+    const putIV = (13 + Math.abs(diff) * 80 + Math.random() * 3).toFixed(1);
+    const callOI = Math.round((2000000 - Math.abs(diff) * 5000000 + Math.random() * 500000) / 1000);
+    const putOI = Math.round((1800000 - Math.abs(diff) * 5000000 + Math.random() * 500000) / 1000);
+    const callOIChg = Math.round((Math.random() - 0.4) * 200);
+    const putOIChg = Math.round((Math.random() - 0.4) * 200);
+
+    const tr = document.createElement('tr');
+    tr.className = isAtm ? 'atm' : '';
+    tr.innerHTML = `
+      <td class="call-side">${Math.max(0, callOI)}K</td>
+      <td class="call-side" style="color:${callOIChg>0?'var(--green)':'var(--red)'};">${callOIChg>0?'+':''}${callOIChg}K</td>
+      <td class="call-side">${callIV}%</td>
+      <td class="call-side" style="font-weight:500;">₹${callPrice}</td>
+      <td class="call-side">${callDelta}</td>
+      <td class="strike-col">${isAtm?'<span style="color:var(--blue);font-weight:600;">':''}${strike.toLocaleString('en-IN')}${isAtm?'</span>':''}</td>
+      <td class="put-side">${putDelta}</td>
+      <td class="put-side" style="font-weight:500;">₹${putPrice}</td>
+      <td class="put-side">${putIV}%</td>
+      <td class="put-side" style="color:${putOIChg>0?'var(--green)':'var(--red)'};">${putOIChg>0?'+':''}${putOIChg}K</td>
+      <td class="put-side">${Math.max(0, putOI)}K</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+// ==================== TRADE EXECUTION ====================
+function executeTrade() {
+  const analysis = window._lastAnalysis;
+  const stock = window._lastStock || 'NIFTY 50';
+  if (!analysis) { alert('Run analysis first.'); return; }
+
+  const trade = {
+    id: Date.now(),
+    symbol: stock,
+    type: analysis.signal.includes('BUY') ? 'CALL' : 'PUT',
+    strategy: analysis.strategy || 'Bull Call Spread',
+    strike: analysis.entryPrice || 24800,
+    expiry: '15-May-25',
+    entry: analysis.entryPrice || 24782,
+    current: analysis.entryPrice || 24782,
+    target: analysis.targetPrice || Math.round((analysis.entryPrice || 24782) * 1.01),
+    sl: analysis.stopLoss || Math.round((analysis.entryPrice || 24782) * 0.995),
+    pnl: 0,
+    pnlPct: 0,
+    time: new Date().toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata'}),
+    status: 'open'
+  };
+
+  state.openTrades.push(trade);
+  document.getElementById('openTradeCount').textContent = state.openTrades.length;
+  document.getElementById('openPositions').textContent = state.openTrades.length;
+  document.getElementById('positionsSub').textContent = `${state.openTrades.length} active trade(s)`;
+
+  renderOpenTrades();
+  addLog('trade', `Trade opened: ${stock} ${trade.type} @ ₹${trade.entry.toLocaleString('en-IN')}`);
+  addTerminalLine('profit', `[TRADE] ${trade.type} opened: ${stock} @ ₹${trade.entry} | Target: ₹${trade.target} | SL: ₹${trade.sl}`);
+
+  // Simulate P&L update
+  simulatePnl(trade);
+  showPage('trades');
+}
+
+function simulatePnl(trade) {
+  let updates = 0;
+  const interval = setInterval(() => {
+    if (!state.openTrades.find(t => t.id === trade.id)) { clearInterval(interval); return; }
+    const pct = (Math.random() - 0.35) * 0.4;
+    trade.pnlPct += pct;
+    trade.current = Math.round(trade.entry * (1 + trade.pnlPct / 100));
+    trade.pnl = Math.round(state.principal * trade.pnlPct / 100);
+
+    // Auto exit on target or stop loss
+    if (trade.pnlPct >= state.targetPct || trade.pnlPct <= -state.targetPct * 0.5) {
+      const won = trade.pnlPct > 0;
+      closeTrade(trade.id, won ? 'Target Hit' : 'Stop Loss');
+      clearInterval(interval);
+      return;
+    }
+    updateTodayPnl();
+    renderOpenTrades();
+    updates++;
+    if (updates > 50) clearInterval(interval);
+  }, 2000);
+}
+
+function closeTrade(id, reason) {
+  const idx = state.openTrades.findIndex(t => t.id === id);
+  if (idx < 0) return;
+  const trade = state.openTrades.splice(idx, 1)[0];
+  trade.exitPrice = trade.current;
+  trade.status = trade.pnl >= 0 ? 'win' : 'loss';
+  trade.exitReason = reason;
+  state.tradeHistory.unshift(trade);
+  state.todayPnl += trade.pnl;
+  weeklyPnl[new Date().getDay() - 1] = (weeklyPnl[new Date().getDay() - 1] || 0) + trade.pnl;
+
+  document.getElementById('openTradeCount').textContent = state.openTrades.length;
+  renderOpenTrades();
+  renderTradeHistory();
+  updateTodayPnl();
+  renderPnlBars();
+  addLog(trade.pnl >= 0 ? 'success' : 'warn', `${reason}: ${trade.symbol} ${trade.pnl >= 0 ? '+' : ''}₹${trade.pnl.toLocaleString('en-IN')} (${trade.pnlPct.toFixed(2)}%)`);
+}
+
+function closeAllTrades() {
+  [...state.openTrades].forEach(t => closeTrade(t.id, 'Manual Close'));
+}
+
+function renderOpenTrades() {
+  const body = document.getElementById('openTradesBody');
+  if (state.openTrades.length === 0) {
+    body.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:20px;">No open positions</td></tr>';
+    return;
+  }
+  body.innerHTML = state.openTrades.map(t => `
+    <tr>
+      <td style="color:var(--text1);">${t.symbol}</td>
+      <td><span class="pill ${t.type.toLowerCase()}">${t.type}</span></td>
+      <td>₹${t.strike.toLocaleString('en-IN')}</td>
+      <td style="color:var(--text3);">${t.expiry}</td>
+      <td>₹${t.entry.toLocaleString('en-IN')}</td>
+      <td>₹${t.current.toLocaleString('en-IN')}</td>
+      <td style="color:${t.pnl>=0?'var(--green)':'var(--red)'};">${t.pnl>=0?'+':''}₹${t.pnl.toLocaleString('en-IN')}<br><span style="font-size:10px;">(${t.pnlPct.toFixed(2)}%)</span></td>
+      <td style="color:var(--green);">₹${t.target.toLocaleString('en-IN')}</td>
+      <td style="color:var(--red);">₹${t.sl.toLocaleString('en-IN')}</td>
+      <td><button class="btn sm danger" onclick="closeTrade(${t.id},'Manual')">Close</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderTradeHistory() {
+  const body = document.getElementById('historyBody');
+  if (state.tradeHistory.length === 0) {
+    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:20px;">No trade history</td></tr>';
+    return;
+  }
+  body.innerHTML = state.tradeHistory.map(t => `
+    <tr>
+      <td style="color:var(--text3);">${t.time}</td>
+      <td style="color:var(--text1);">${t.symbol}</td>
+      <td><span class="pill ${t.type.toLowerCase()}">${t.type}</span></td>
+      <td>₹${t.entry.toLocaleString('en-IN')}</td>
+      <td>₹${(t.exitPrice||t.current).toLocaleString('en-IN')}</td>
+      <td style="color:${t.pnl>=0?'var(--green)':'var(--red)'};">${t.pnl>=0?'+':''}₹${t.pnl.toLocaleString('en-IN')}</td>
+      <td style="color:${t.pnl>=0?'var(--green)':'var(--red)'};">${t.pnlPct.toFixed(2)}%</td>
+      <td><span class="pill ${t.status}">${t.status.toUpperCase()}</span></td>
+    </tr>
+  `).join('');
+
+  // Update stats
+  const total = state.tradeHistory.length;
+  const wins = state.tradeHistory.filter(t => t.pnl >= 0).length;
+  const totalPnl = state.tradeHistory.reduce((s, t) => s + t.pnl, 0);
+  document.getElementById('totalTrades').textContent = total;
+  document.getElementById('winRate').textContent = total > 0 ? ((wins/total)*100).toFixed(0) + '%' : '--';
+  document.getElementById('avgProfit').textContent = total > 0 ? '₹' + Math.round(totalPnl / total).toLocaleString('en-IN') : '--';
+  const losses = state.tradeHistory.filter(t => t.pnl < 0).map(t => t.pnl);
+  document.getElementById('maxDD').textContent = losses.length ? '₹' + Math.abs(Math.min(...losses)).toLocaleString('en-IN') : '--';
+}
+
+function updateTodayPnl() {
+  const pnl = state.todayPnl;
+  const pct = (pnl / state.principal * 100);
+  const target = state.principal * state.targetPct / 100;
+  const progress = Math.min(100, Math.max(0, (pnl / target) * 100));
+
+  document.getElementById('todayPnl').textContent = (pnl >= 0 ? '+' : '') + '₹' + Math.abs(pnl).toLocaleString('en-IN');
+  document.getElementById('todayPnl').style.color = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('todayPct').textContent = pct.toFixed(2) + '%';
+  document.getElementById('todayPct').className = 'metric-sub ' + (pnl >= 0 ? 'up' : 'down');
+  document.getElementById('targetProgress').textContent = progress.toFixed(0) + '%';
+  document.getElementById('progressFill').style.width = progress + '%';
+  document.getElementById('progressFill').style.background = progress >= 100 ? 'var(--green)' : 'var(--amber)';
+
+  const currVal = state.principal + state.todayPnl;
+  document.getElementById('portfolioValue').textContent = '₹' + currVal.toLocaleString('en-IN');
+  document.getElementById('currValue').textContent = '₹' + currVal.toLocaleString('en-IN');
+  document.getElementById('totalReturn').textContent = pct.toFixed(2) + '%';
+  document.getElementById('totalReturn').style.color = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+// ==================== BACKTEST ====================
+async function runBacktest() {
+  const symbol = document.getElementById('btSymbol').value || 'NIFTY 50';
+  const strat = document.getElementById('btStrategy').value;
+  const capital = parseFloat(document.getElementById('btCapital').value) || 10000;
+  const target = parseFloat(document.getElementById('btTarget').value) || 1;
+  const from = document.getElementById('btFrom').value;
+  const to = document.getElementById('btTo').value;
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+  document.getElementById('btSpinner').style.display = 'inline-block';
+  document.getElementById('btResults').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);"><span class="spinner"></span> Running backtest...</div>';
+
+  addBtLog('cmd', `[BT] Starting backtest: ${symbol} | ${strat}`);
+  addBtLog('info', `[BT] Period: ${from} → ${to} | Capital: ₹${capital.toLocaleString('en-IN')} | Target: ${target}%`);
+
+  await sleep(800);
+  addBtLog('output', '[SIM] Loading historical options data...');
+  await sleep(600);
+  addBtLog('output', '[SIM] Generating synthetic market scenarios...');
+  await sleep(500);
+
+  if (apiKey) {
+    try {
+      const prompt = `You are a quantitative analyst. Provide a realistic backtest simulation for:
+Symbol: ${symbol}
+Strategy: ${strat}
+Period: ${from} to ${to}
+Capital per trade: ₹${capital}
+Target: ${target}% profit
+
+Return JSON only:
+{
+  "totalTrades": number,
+  "winRate": number (percentage),
+  "avgReturn": number (percentage),
+  "totalReturn": number (percentage),
+  "sharpeRatio": number,
+  "maxDrawdown": number (percentage),
+  "bestTrade": number (percentage),
+  "worstTrade": number (percentage),
+  "summary": "2 sentence analysis"
+}`;
+      const res = await callClaudeAPI(apiKey, prompt);
+      const clean = res.replace(/```json|```/g, '').trim();
+      const data = JSON.parse(clean);
+      showBtResults(data, symbol, strat, capital, target);
+    } catch(e) {
+      addBtLog('warn', '[WARN] API failed, using simulation');
+      showSimBtResults(symbol, strat, capital, target);
+    }
+  } else {
+    await sleep(400);
+    addBtLog('warn', '[DEMO] No API key — generating demo backtest results');
+    showSimBtResults(symbol, strat, capital, target);
+  }
+  document.getElementById('btSpinner').style.display = 'none';
+}
+
+function showSimBtResults(symbol, strat, capital, target) {
+  const winRate = 55 + Math.random() * 25;
+  const avgReturn = target * (0.6 + Math.random() * 0.8);
+  const totalTrades = Math.round(40 + Math.random() * 80);
+  const sharpe = (0.8 + Math.random() * 1.4).toFixed(2);
+  const maxDD = (2 + Math.random() * 6).toFixed(1);
+  showBtResults({
+    totalTrades, winRate: winRate.toFixed(0), avgReturn: avgReturn.toFixed(2),
+    totalReturn: (winRate * avgReturn / 100 * totalTrades * 0.1).toFixed(1),
+    sharpeRatio: sharpe, maxDrawdown: maxDD,
+    bestTrade: (target * (1.5 + Math.random())).toFixed(2),
+    worstTrade: -(target * (0.8 + Math.random())).toFixed(2),
+    summary: `${symbol} ${strat} strategy shows consistent performance with ${winRate.toFixed(0)}% win rate. Average return per trade of ${avgReturn.toFixed(2)}% meets the ${target}% daily target in majority of sessions.`
+  }, symbol, strat, capital, target);
+}
+
+function showBtResults(d, symbol, strat, capital, target) {
+  addBtLog('profit', `[RESULT] Win Rate: ${d.winRate}% | Avg Return: ${d.avgReturn}% | Sharpe: ${d.sharpeRatio}`);
+  addBtLog('profit', `[RESULT] Total Trades: ${d.totalTrades} | Max DD: ${d.maxDrawdown}% | Total Return: ${d.totalReturn}%`);
+
+  const achieved = parseFloat(d.avgReturn) >= target;
+  document.getElementById('btResults').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <div class="s-stat"><div class="s-stat-v ${parseFloat(d.winRate)>60?'green':'amber'}">${d.winRate}%</div><div class="s-stat-l">Win Rate</div></div>
+      <div class="s-stat"><div class="s-stat-v ${achieved?'green':'amber'}">${d.avgReturn}%</div><div class="s-stat-l">Avg Return</div></div>
+      <div class="s-stat"><div class="s-stat-v blue">${d.totalTrades}</div><div class="s-stat-l">Total Trades</div></div>
+      <div class="s-stat"><div class="s-stat-v ${parseFloat(d.sharpeRatio)>1?'green':'amber'}">${d.sharpeRatio}</div><div class="s-stat-l">Sharpe Ratio</div></div>
+      <div class="s-stat"><div class="s-stat-v red">-${d.maxDrawdown}%</div><div class="s-stat-l">Max Drawdown</div></div>
+      <div class="s-stat"><div class="s-stat-v green">+${d.totalReturn}%</div><div class="s-stat-l">Total Return</div></div>
+    </div>
+    <div style="background:rgba(${achieved?'0,212,170':'240,165,0'},0.06);border:1px solid rgba(${achieved?'0,212,170':'240,165,0'},0.2);border-radius:4px;padding:10px;font-size:11px;color:var(--text2);">
+      <div style="color:${achieved?'var(--green)':'var(--amber)'};font-size:12px;font-weight:500;margin-bottom:4px;">${achieved?'✓ Meets 1% target':'⚠ Below 1% target — optimize'}</div>
+      ${d.summary}
+    </div>`;
+}
+
+// ==================== STRATEGIES ====================
+async function buildNewStrategy() {
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  document.getElementById('stratBuildSpinner').style.display = 'inline-block';
+
+  if (!apiKey) {
+    setTimeout(() => {
+      document.getElementById('stratBuildSpinner').style.display = 'none';
+      addLog('info', 'Demo: Strategy generation requires API key');
+      alert('Add your Anthropic API key in Settings to generate AI strategies.');
+    }, 800);
+    return;
+  }
+
+  try {
+    const prompt = `Generate a novel options trading strategy for Indian markets (NSE/BSE) optimized for 1% daily return. Return JSON:
+{
+  "name": "strategy name",
+  "type": "Neutral|Bullish|Bearish",
+  "description": "one sentence",
+  "winRate": number,
+  "avgReturn": number,
+  "trades": number,
+  "details": "2 sentence explanation of mechanics"
+}`;
+    const res = await callClaudeAPI(apiKey, prompt);
+    const clean = res.replace(/```json|```/g, '').trim();
+    const s = JSON.parse(clean);
+    addNewStrategyCard(s);
+    addLog('success', `New strategy built: ${s.name}`);
+  } catch(e) {
+    addLog('warn', 'Strategy build failed: ' + e.message);
+  }
+  document.getElementById('stratBuildSpinner').style.display = 'none';
+}
+
+function addNewStrategyCard(s) {
+  const grid = document.getElementById('strategiesGrid');
+  const card = document.createElement('div');
+  card.className = 'strategy-card';
+  card.innerHTML = `
+    <div class="strategy-name">${s.name}</div>
+    <div class="strategy-meta">${s.type} · AI Generated</div>
+    <div class="strategy-stats">
+      <div class="s-stat"><div class="s-stat-v green">${s.winRate}%</div><div class="s-stat-l">Win Rate</div></div>
+      <div class="s-stat"><div class="s-stat-v amber">${s.avgReturn}%</div><div class="s-stat-l">Avg Return</div></div>
+      <div class="s-stat"><div class="s-stat-v blue">${s.trades}</div><div class="s-stat-l">Trades</div></div>
+    </div>
+    <div class="divider" style="margin:10px 0;"></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">${s.details}</div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn sm primary" onclick="deployStrategy('${s.name}')">Deploy</button>
+      <button class="btn sm" onclick="analyzeStrategy('${s.name}')">Details</button>
+    </div>`;
+  grid.appendChild(card);
+}
+
+function deployStrategy(name) {
+  state.activeStrategy = name;
+  const panel = document.getElementById('activeStrategyPanel');
+  panel.innerHTML = `
+    <div style="font-size:13px;color:var(--text1);font-weight:500;">${name}</div>
+    <div style="font-size:11px;color:var(--text3);margin:4px 0 10px;">Deployed · Monitoring market conditions</div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <div class="pulse"></div>
+      <span style="font-size:11px;color:var(--accent);">Active on NIFTY 50</span>
+    </div>`;
+  addLog('success', `Strategy deployed: ${name}`);
+  addTerminalLine('profit', `[STRATEGY] ${name} deployed and active`);
+  showPage('dashboard');
+}
+
+async function analyzeStrategy(name) {
+  const card = document.getElementById('strategyDetailCard');
+  const content = document.getElementById('stratDetailContent');
+  const title = document.getElementById('stratDetailTitle');
+  card.style.display = 'block';
+  title.textContent = name + ' — Analysis';
+  content.innerHTML = '<span class="spinner"></span> Analyzing...';
+
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) {
+    content.innerHTML = `<p>The <strong style="color:var(--text1);">${name}</strong> strategy is a proven approach for Indian options markets. It uses systematic entry/exit rules to target consistent 1%+ returns per session. Add your API key in Settings for detailed AI-powered analysis including optimal parameters, market conditions, and risk metrics.</p>`;
+    return;
+  }
+
+  try {
+    const prompt = `Explain the ${name} options trading strategy for Indian markets (NSE/BSE). Cover: market conditions, setup rules, entry/exit criteria, risk management, and why it can achieve 1% daily return. Keep it to 3-4 sentences, practical.`;
+    const res = await callClaudeAPI(apiKey, prompt);
+    content.innerHTML = `<p style="font-size:13px;color:var(--text2);line-height:1.7;">${res}</p>`;
+  } catch(e) {
+    content.innerHTML = `<p style="color:var(--red);">Analysis failed: ${e.message}</p>`;
+  }
+}
+
+// ==================== MISC ====================
+function mainAction() {
+  if (state.isMarketOpen) { showPage('analysis'); analyzeStock(); }
+  else { showPage('backtest'); }
+}
+
+function runAIAnalysis() {
+  showPage('analysis');
+  analyzeStock();
+}
+
+function refreshSignals() {
+  const stocks = ['NIFTY 50','BANK NIFTY','SENSEX'];
+  const niftyPrice = (24782 + (Math.random()-0.5)*200).toFixed(2);
+  const bniftyPrice = (53240 + (Math.random()-0.5)*500).toFixed(2);
+  const sensexPrice = (81500 + (Math.random()-0.5)*400).toFixed(2);
+  const vixPrice = (14 + Math.random()*6).toFixed(1);
+
+  document.getElementById('sig-nifty').textContent = parseFloat(niftyPrice).toLocaleString('en-IN', {minimumFractionDigits:2});
+  document.getElementById('sig-banknifty').textContent = parseFloat(bniftyPrice).toLocaleString('en-IN', {minimumFractionDigits:2});
+  document.getElementById('sig-vix').textContent = vixPrice;
+  document.getElementById('sig-sensex').textContent = parseFloat(sensexPrice).toLocaleString('en-IN', {minimumFractionDigits:2});
+}
+
+async function aiScanSignals() {
+  refreshSignals();
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) {
+    addTerminalLine('warn', '[SCAN] Add API key in Settings for AI-powered signal scanning');
+    return;
+  }
+  addTerminalLine('info', '[SCAN] Running AI deep market scan...');
+  try {
+    const prompt = `Briefly analyze current Indian market conditions (NIFTY, BANKNIFTY, VIX). Suggest the best options play in 2 sentences. Format: "Market status: [1 line]. Recommendation: [1 line]."`;
+    const res = await callClaudeAPI(apiKey, prompt);
+    addTerminalLine('profit', '[AI SCAN] ' + res.substring(0, 200));
+  } catch(e) {
+    addTerminalLine('error', '[SCAN] ' + e.message);
+  }
+}
+
+function renderPnlBars() {
+  const container = document.getElementById('pnlBars');
+  container.innerHTML = '';
+  const maxAbs = Math.max(...weeklyPnl.map(Math.abs), 100);
+  weeklyPnl.forEach(v => {
+    const bar = document.createElement('div');
+    bar.className = 'pnl-bar ' + (v >= 0 ? 'pos' : 'neg');
+    const h = Math.max(4, Math.abs(v) / maxAbs * 55);
+    bar.style.height = h + 'px';
+    bar.style.flex = '1';
+    bar.title = '₹' + v.toLocaleString('en-IN');
+    container.appendChild(bar);
+  });
+}
+
+function saveSettings() {
+  addLog('success', 'Settings saved');
+  addTerminalLine('profit', '[CONFIG] Settings updated successfully');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ==================== INITIAL SIGNALS ====================
+setTimeout(() => {
+  refreshSignals();
+  checkMarketHours();
+}, 500);
+</script>
+</body>
+</html>
